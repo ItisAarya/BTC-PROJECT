@@ -1,0 +1,16 @@
+{
+  "name": "client",
+  "version": "1.0.0",
+  "description": "Frontend for the Voting DApp",
+  "scripts": {
+    "start": "lite-server"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "jquery": "^3.7.1",
+    "web3": "^1.10.4"
+  },
+  "devDependencies": {
+    "lite-server": "^2.6.1"
+  }
+}
