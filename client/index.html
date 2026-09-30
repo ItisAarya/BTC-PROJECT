@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DecentraCon 2026 | Blockchain Event Ticket DApp</title>
+  
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- DApp Stylesheet -->
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Diagnostics Banner (Appears if Ganache or Contract is offline) -->
+    <div id="connection-banner" class="connection-banner">
+      <div class="conn-header">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Blockchain Connection Required</span>
+      </div>
+      <p id="connection-error-msg">Could not connect to Ganache RPC node at http://127.0.0.1:7545</p>
+      <div class="conn-steps">
+        <div>1. Start Ganache GUI (Quickstart) or run <code>ganache -p 7545 -i 5777</code> in a terminal.</div>
+        <div>2. Deploy smart contract: <code>truffle migrate --reset --network development</code></div>
+        <div>3. Ensure contract artifact is copied: <code>copy build\contracts\Voting.json client\contracts\Voting.json</code></div>
+      </div>
+    </div>
+
+    <!-- Header & Event Hero -->
+    <header class="app-header">
+      <div class="top-bar">
+        <div class="brand-wrapper">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.5c-1.25 0-2.45-.64-3.14-1.69-.32-.48-.86-.81-1.46-.81H8.6c-.6 0-1.14.33-1.46.81C6.45 7.86 5.25 8.5 4 8.5V6h16v2.5zM11 15h2v2h-2v-2zm0-4h2v2h-2v-2zm0-4h2v2h-2V7z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>DecentraCon 2026</h1>
+            <p>Decentralized Event Ticketing DApp &bull; Powered by Truffle &amp; Web3.js</p>
+          </div>
+        </div>
+
+        <div class="network-pill-group">
+          <div id="network-status" class="status-badge">
+            <span class="status-dot"></span>
+            <span id="network-name">Ganache (5777)</span>
+          </div>
+
+          <div id="contract-pill" class="contract-badge" title="Click to copy contract address">
+            <span>Contract:</span>
+            <code id="contract-address">Loading...</code>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Banner -->
+      <div class="event-hero-banner">
+        <div class="hero-main">
+          <h2>DecentraCon Global Web3 Summit</h2>
+          <p>The premier global conference for blockchain architects, smart contract engineers, and Web3 visionaries. Book your verifiable on-chain pass with zero scalping.</p>
+          
+          <div class="hero-meta-tags">
+            <span class="meta-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              November 14-16, 2026
+            </span>
+            <span class="meta-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              Metaverse Dome &amp; San Francisco
+            </span>
+            <span class="meta-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              1 Ticket Per Wallet Anti-Scalp
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-stats-box">
+          <div class="stat-item">
+            <div id="stat-total-claimed" class="stat-val highlight">0</div>
+            <div class="stat-lbl">Tickets Issued</div>
+          </div>
+          <div class="stat-item">
+            <div id="stat-tiers-count" class="stat-val">3</div>
+            <div class="stat-lbl">Pass Categories</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wallet Switcher & Attendee Status -->
+    <section class="wallet-control-panel">
+      <div class="wallet-selector-group">
+        <label for="account">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"></path>
+            <path d="M4 6v12c0 1.1.9 2 2 2h14v-4"></path>
+            <circle cx="18" cy="16" r="2"></circle>
+          </svg>
+          Active Attendee Wallet (Ganache Account)
+        </label>
+        <div class="select-wrapper">
+          <select id="account"></select>
+          <div class="select-icon-arrow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-status-summary">
+        <div id="attendee-status-badge" class="attendee-status-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span id="attendee-status-text">Checking wallet status...</span>
+        </div>
+
+        <button id="btn-refresh" class="btn-refresh" title="Refresh blockchain state">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- My Verified NFT Event Pass (Displayed when wallet holds ticket) -->
+    <section id="my-ticket-section" class="my-ticket-section">
+      <div class="section-title-wrap">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          Your On-Chain NFT Event Pass
+        </h3>
+        <span class="status-badge">VERIFIED ON BLOCKCHAIN</span>
+      </div>
+
+      <div class="ticket-pass-card">
+        <!-- Main Pass Body -->
+        <div class="ticket-main">
+          <div class="ticket-header">
+            <div>
+              <div class="ticket-event-name">DecentraCon 2026 Summit</div>
+              <div style="color: var(--text-dim); font-size: 0.8rem; margin-top: 2px;">Official Proof of Attendance Protocol (POAP)</div>
+            </div>
+            <span id="pass-tier-badge" class="ticket-badge-pill">VIP ALL-ACCESS PASS</span>
+          </div>
+
+          <div class="ticket-details-grid">
+            <div class="ticket-detail-item">
+              <span class="ticket-detail-label">Attendee Wallet</span>
+              <span id="pass-wallet" class="ticket-detail-value mono">0x000...000</span>
+            </div>
+            <div class="ticket-detail-item">
+              <span class="ticket-detail-label">Pass Category</span>
+              <span id="pass-tier-name" class="ticket-detail-value">VIP Pass</span>
+            </div>
+            <div class="ticket-detail-item">
+              <span class="ticket-detail-label">Event Dates</span>
+              <span class="ticket-detail-value">Nov 14-16, 2026</span>
+            </div>
+            <div class="ticket-detail-item">
+              <span class="ticket-detail-label">Access Venue</span>
+              <span class="ticket-detail-value">All Main &amp; VIP Tracks</span>
+            </div>
+          </div>
+
+          <div class="ticket-footer-strip">
+            <span>Network: Ethereum (Ganache ID 5777)</span>
+            <span id="pass-tx-info">Mined on EVM Block Ledger</span>
+          </div>
+        </div>
+
+        <!-- Ticket Tear-off Stub with QR code -->
+        <div class="ticket-stub">
+          <div id="pass-qr-code" class="ticket-qr-container"></div>
+          <div id="pass-stub-id" class="ticket-stub-id">TICKET #DC-2026</div>
+          <div class="ticket-stub-hint">Scan at Venue Gate</div>
+        </div>
+      </div>
+
+      <div class="ticket-actions-row">
+        <button id="btn-print-pass" class="btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Print / Save Ticket Stub
+        </button>
+      </div>
+    </section>
+
+    <!-- Ticket Passes Grid -->
+    <section class="passes-section">
+      <div class="section-header">
+        <h2>Available Event Passes</h2>
+        <p>Choose your ticket tier. Each Ganache wallet address is permitted to claim exactly 1 pass to eliminate scalping.</p>
+      </div>
+
+      <div id="tiers-grid" class="tiers-grid">
+        <!-- Rendered dynamically via index.js -->
+        <div style="text-align:center; padding: 40px; color: var(--text-dim); grid-column: 1 / -1;">
+          Loading ticket tiers from smart contract...
+        </div>
+      </div>
+    </section>
+
+    <!-- Anti-Scalping Smart Contract Guarantees -->
+    <section class="guarantee-banner">
+      <div class="guarantee-item">
+        <div class="guarantee-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div class="guarantee-text">
+          <h4>1 Ticket Per Wallet Address</h4>
+          <p>Enforced immutably on the smart contract layer via <code>require(!hasVoted[msg.sender])</code>.</p>
+        </div>
+      </div>
+
+      <div class="guarantee-item">
+        <div class="guarantee-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div class="guarantee-text">
+          <h4>Zero Counterfeit Passes</h4>
+          <p>Tickets are directly recorded onto the blockchain block ledger, making duplication impossible.</p>
+        </div>
+      </div>
+
+      <div class="guarantee-item">
+        <div class="guarantee-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 14 14"></polyline>
+          </svg>
+        </div>
+        <div class="guarantee-text">
+          <h4>Instant On-Chain Verification</h4>
+          <p>Gate check-in verifies the digital ticket pass and wallet signature in sub-seconds.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Blockchain Activity Ledger -->
+    <section class="ledger-section">
+      <div class="ledger-header">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Live Blockchain Activity Ledger
+        </h3>
+        <span style="font-size: 0.8rem; color: var(--text-dim);">Real-time Smart Contract Event Feed</span>
+      </div>
+
+      <div class="ledger-table-container">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Block</th>
+              <th>Attendee Wallet</th>
+              <th>Pass Tier Claimed</th>
+              <th>Transaction Hash</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-rows">
+            <tr>
+              <td colspan="6" class="empty-ledger-notice">No ticket claim transactions yet. Select an account above and claim a ticket!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Dependencies -->
+  <script src="node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="node_modules/web3/dist/web3.min.js"></script>
+  <script src="src/utils.js"></script>
+  <script src="src/index.js"></script>
+</body>
+</html>
