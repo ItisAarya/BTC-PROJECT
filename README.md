@@ -1,54 +1,60 @@
-# Blockchain Event Ticket DApp (Experiment 8 – Mini Project)
+# DecentraCon: on-chain event tickets with Solidity and Web3.js
 
-A modern decentralized event ticketing application (**DecentraCon 2026**) built with **Truffle**, **Ganache**, **Solidity**, and **Web3.js**.
+![Solidity 0.8.19](https://img.shields.io/badge/solidity-0.8.19-363636) ![Truffle](https://img.shields.io/badge/truffle-5.11-orange) ![Tests: 3 passing](https://img.shields.io/badge/tests-3%20passing-brightgreen)
 
-The DApp solves real-world event ticketing challenges (ticket scalping, predatory bots, and fraudulent counterfeits) through on-chain enforcement:
-- **1 Ticket Per Wallet**: Enforced directly on the smart contract layer (`require(!hasVoted[msg.sender])`).
-- **Verifiable Proof of Attendance**: Every ticket claim is mined into a block with transaction hash, block number, and an interactive digital NFT ticket pass with SVG QR code.
-- **Tamper-Proof Ledger**: Real-time blockchain activity ledger reading emitted smart contract events.
+A ticketing DApp for a fictional conference. Each wallet can claim one pass from one of three
+tiers; the smart contract enforces the limit, issues the pass in a mined transaction, and emits
+an event that the front end turns into a live ledger. Built with Truffle, Ganache, Solidity and
+Web3.js for Experiment 8 (mini project) of a blockchain lab course.
 
----
+![The DApp after claiming a VIP pass: wallet status, the issued pass with its block number and transaction hash](docs/img/screenshot.jpg)
 
-## Architecture & Smart Contract Mapping
+## Main findings
 
-The backend preserves the Solidity contract interface (`Voting.sol`) and maps directly to the Event Ticketing domain:
+- **The one-pass-per-wallet rule holds on chain.** A second claim from the same wallet reverts
+  with `Already voted` before any state changes; the three contract tests cover this, the
+  vote count and an invalid tier id.
+- **A claim costs 53,100 to 70,200 gas.** The first pass in a tier costs 17,100 more than every
+  later one, because it writes a zero storage slot (20,000 gas) instead of updating a non-zero
+  one (2,900). Deploying the contract costs 605,041 gas.
+- **One pass per wallet does not stop scalping by itself**, since anyone can create more
+  wallets. A real system would need identity checks or non-transferable passes.
 
-| Solidity Smart Contract | Event Ticket DApp Mapping | Purpose |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/gas_dark.png">
+  <img alt="Bar chart: the first ticket claimed in a tier uses 70,200 gas, every later ticket in that tier uses 53,100 gas; a plain ETH transfer uses 21,000" src="docs/img/gas_light.png">
+</picture>
+
+Measured on Ganache with `truffle exec scripts/gas-report.js --network development`, which writes
+`docs/gas.json`; `python docs/make_figure.py` draws the chart.
+
+## How the contract maps to tickets
+
+The contract is a minimal voting contract (`Voting.sol`), reused as a ticket registry:
+
+| In `Voting.sol` | In the DApp | Purpose |
 |---|---|---|
-| `candidates[i]` | **Event Pass Tiers** (e.g. VIP All-Access, General Admission, Hacker Pass) | Stores pass names and live claimed counts. |
-| `vote(candidateId)` | **Claim / Book Ticket Pass** | Executes state-changing transaction on EVM. |
-| `hasVoted[address]` | **Anti-Scalping Rule (1 Pass / Wallet)** | Enforces that each wallet address can only claim one ticket. |
-| `voteCount` | **Tickets Issued Counter** | Displays live on-chain passes claimed vs max supply. |
-| `event Voted(...)` | **Ticket Minted / Issued Receipt** | Powers the real-time Blockchain Activity Ledger. |
+| `candidates[i]` | Pass tiers (VIP, General Admission, Builder & Hacker) | Tier names and how many passes each has issued |
+| `vote(candidateId)` | Claim a pass | The state-changing transaction |
+| `hasVoted[address]` | One pass per wallet | Rejects a second claim from the same address |
+| `voteCount` | Passes issued | Live counter per tier |
+| `event Voted(...)` | Pass issued receipt | Feeds the activity ledger |
 
----
+The pass shown after a claim is drawn by the front end from the transaction (wallet, tier,
+block number, hash). It is not an ERC-721 token, and its QR-style pattern is decorative.
 
-## Project Structure
+## Project structure
 
 ```
-BTC PROJECT EXP8/
-├── contracts/
-│   ├── Migrations.sol
-│   └── Voting.sol              <- Solidity smart contract (business logic)
-├── migrations/
-│   ├── 1_initial_migration.js
-│   └── 2_voting_migration.js   <- deploys contract to local Ganache network
-├── test/
-│   └── voting.test.js          <- Truffle automated test suite
-├── truffle-config.js           <- development network = Ganache 127.0.0.1:7545
-├── build/contracts/            <- compiled contract artifacts (ABI + bytecode)
-└── client/                     <- Modern Web3 Frontend
-    ├── contracts/Voting.json   <- deployment artifact (ABI + network address)
-    ├── src/
-    │   ├── style.css           <- Cyberpunk dark-mode Web3 design
-    │   ├── utils.js            <- getWeb3(), getContract(), QR generator, address utils
-    │   └── index.js            <- ticket claiming, account balances, event feed
-    ├── index.html              <- modern UI, ticket tiers grid, NFT pass stub
-    ├── bs-config.json          <- lite-server configuration
-    └── package.json            <- web3, jquery, lite-server dependencies
+contracts/Voting.sol            the smart contract
+migrations/                     deploys it to Ganache with three tiers
+test/voting.test.js             Truffle tests
+scripts/gas-report.js           measures gas per operation -> docs/gas.json
+truffle-config.js               Ganache on 127.0.0.1:7545, solc 0.8.19 (EVM "paris")
+build/contracts/                compiled artifacts (ABI + bytecode)
+client/                         front end: index.html, src/index.js, src/utils.js, src/style.css
+1-start-ganache.bat ... 3-start-frontend.bat   one-click scripts for Windows
 ```
-
----
 
 ## Quick Start Guide
 
@@ -57,7 +63,7 @@ Keep this running in the background:
 - **Option A (Ganache GUI)**: Open Ganache &rarr; Click **Quickstart** (runs on `HTTP://127.0.0.1:7545`, Network ID: `5777`).
 - **Option B (Ganache CLI)**: Run `ganache -p 7545 -i 5777`
 
-### 2. Compile, Test, and Deploy (from project root)
+### 2. Compile, test and deploy (from the project root)
 ```bash
 truffle compile
 truffle test
@@ -85,8 +91,8 @@ The browser will automatically launch at `http://localhost:3000`.
 3. **Claim an Event Pass**:
    - Pick **Account 0** and click **"Claim Ticket Pass"** on VIP All-Access.
    - The DApp estimates gas, broadcasts the transaction to Ganache, and confirms it in a new block.
-4. **Inspect the Digital NFT Ticket Stub**:
-   - Once claimed, a holographic **On-Chain NFT Event Pass** appears with attendee address, tier badge, block number, transaction hash, and dynamic SVG QR code.
+4. **Inspect the ticket pass**:
+   - Once claimed, an **on-chain ticket pass** appears with attendee address, tier badge, block number, transaction hash, and a decorative QR-style pattern.
    - Click **"Print / Save Ticket Stub"** to generate a printable physical ticket.
 5. **Verify Anti-Scalping Protection**:
    - Try to claim a second pass using Account 0. The buttons are disabled, and attempting a transaction will revert with the contract's anti-scalping rule.
