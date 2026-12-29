@@ -1,0 +1,8 @@
+{
+  "deploy_contract": 605041,
+  "first_claim_of_a_tier": 70200,
+  "later_claim_of_a_tier": 53100,
+  "second_claim_same_wallet_reverted": true,
+  "solc": "0.8.19",
+  "evm": "paris"
+}
